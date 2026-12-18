@@ -2,16 +2,18 @@ package com.apfineart.photography.ui.components
 
 import android.graphics.BitmapFactory
 import android.util.Base64
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,10 +21,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -39,6 +45,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,9 +54,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.apfineart.photography.ui.theme.*
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * One UI 9.5 Fluid Spring Touch Modifier with Subtle Haptic Tick.
+ * One UI 9.5 Fluid Spring Touch Modifier with Subtle Haptic Feedback.
  */
 fun Modifier.bouncyClickable(
     enabled: Boolean = true,
@@ -83,30 +92,131 @@ fun Modifier.bouncyClickable(
 }
 
 /**
- * One UI Ultra-Rounded 26dp Squircle Glass Surface Card.
+ * HAZEE Glass Studio Signature Slow-Drifting Ambient Glow Orbs.
+ */
+@Composable
+fun AmbientGlowLayer(modifier: Modifier = Modifier) {
+    val p = LocalStudioPalette.current
+    if (!p.showOrbs) return
+
+    val infinite = rememberInfiniteTransition(label = "ambient_orbs")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 24000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orb_phase"
+    )
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val c1 = Offset(
+            x = w * (0.20f + 0.14f * cos(phase)),
+            y = h * (0.18f + 0.08f * sin(phase))
+        )
+        val c2 = Offset(
+            x = w * (0.82f + 0.12f * sin(phase)),
+            y = h * (0.68f + 0.10f * cos(phase))
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(p.orbA, Color.Transparent),
+                center = c1,
+                radius = w * 0.72f
+            ),
+            radius = w * 0.72f,
+            center = c1
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(p.orbB, Color.Transparent),
+                center = c2,
+                radius = w * 0.68f
+            ),
+            radius = w * 0.68f,
+            center = c2
+        )
+    }
+}
+
+/**
+ * HAZEE Glass Studio Eyebrow Label with Glowing Dot.
+ */
+@Composable
+fun StudioEyebrow(text: String, color: Color = LocalStudioPalette.current.accentLight) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .shadow(6.dp, CircleShape, ambientColor = color, spotColor = color)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = text.uppercase(),
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.8.sp
+        )
+    }
+}
+
+/**
+ * Dynamic One UI × Glass Studio Surface Card (honors user theme, frosted/solid, and corner preset!).
  */
 @Composable
 fun OneUiCard(
     modifier: Modifier = Modifier,
     featured: Boolean = false,
-    cornerRadius: Dp = 26.dp,
+    cornerRadius: Dp? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
+    val p = LocalStudioPalette.current
+    val rad = cornerRadius ?: p.cardRadius
+    val shape = RoundedCornerShape(rad)
+
+    val bgBrush = when {
+        featured && p.isDark -> Brush.verticalGradient(
+            listOf(
+                p.accent.copy(alpha = 0.16f),
+                p.surface.copy(alpha = if (p.isFrosted) 0.88f else 1f)
+            )
+        )
+        featured && !p.isDark -> Brush.verticalGradient(
+            listOf(
+                p.surface,
+                p.accent.copy(alpha = 0.08f)
+            )
+        )
+        else -> Brush.verticalGradient(
+            listOf(
+                p.surfaceElevated.copy(alpha = if (p.isFrosted) 0.84f else 1f),
+                p.surface.copy(alpha = if (p.isFrosted) 0.88f else 1f)
+            )
+        )
+    }
+
     val baseMod = modifier
         .fillMaxWidth()
-        .clip(shape)
-        .background(
-            brush = if (featured) {
-                Brush.verticalGradient(listOf(Color(0xFF231F16), CharcoalSurface))
-            } else {
-                Brush.verticalGradient(listOf(CardElevated.copy(alpha = 0.85f), CharcoalSurface))
-            }
+        .shadow(
+            elevation = if (p.isDark) 10.dp else 8.dp,
+            shape = shape,
+            ambientColor = if (featured) p.accent.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.12f),
+            spotColor = Color.Black.copy(alpha = if (p.isDark) 0.35f else 0.10f)
         )
+        .clip(shape)
+        .background(bgBrush)
         .border(
             width = if (featured) 1.3.dp else 0.9.dp,
-            brush = if (featured) FeaturedGoldStrokeBrush else GlassCardStrokeBrush,
+            brush = if (featured) p.featuredStrokeBrush else p.cardStrokeBrush,
             shape = shape
         )
     val finalMod = if (onClick != null) baseMod.bouncyClickable(onClick = onClick) else baseMod
@@ -118,8 +228,13 @@ fun OneUiCard(
 }
 
 /**
- * One UI 9.5 Floating Frosted Pill-Shaped Bottom Navigation Bar
- * with spring-animated active pill capsule & bouncy rounded icons.
+ * TRUE HAZEE × ONE UI 9.5 PHYSICALLY-SLIDING SINGLE PILL GLASS BOTTOM BAR!
+ *
+ * - Floating 100dp capsule hovering cleanly above system gesture bar.
+ * - ONE single gradient pill physically glides & overshoots along X between tabs
+ *   (dampingRatio = 0.68f, matching HAZEE's cubic-bezier(.2, .85, .25, 1.15) spring!).
+ * - Equal-width tabs with thin outline icons on top + always-visible crisp labels below.
+ * - Active icon lifts upward (-2dp) & scales up (1.08x) with haptic tick.
  */
 data class PillNavItem(
     val index: Int,
@@ -134,113 +249,137 @@ fun OneUiFloatingPillBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val p = LocalStudioPalette.current
     val haptic = LocalHapticFeedback.current
+    val activeSlot = items.indexOfFirst { it.index == selectedIndex }.coerceAtLeast(0)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp)
                 .shadow(
                     elevation = 24.dp,
-                    shape = RoundedCornerShape(50),
-                    ambientColor = AntiqueGold.copy(alpha = 0.25f),
-                    spotColor = Color.Black
+                    shape = RoundedCornerShape(100.dp),
+                    ambientColor = p.accent.copy(alpha = 0.25f),
+                    spotColor = Color.Black.copy(alpha = if (p.isDark) 0.65f else 0.20f)
                 )
-                .clip(RoundedCornerShape(50))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xF51D1D27), PillGlassFill)
-                    )
-                )
+                .clip(RoundedCornerShape(100.dp))
+                .background(p.glassBg)
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color(0x40FFFFFF),
-                            AntiqueGold.copy(alpha = 0.32f),
-                            Color(0x10FFFFFF)
+                            p.glassEdge,
+                            p.accent.copy(alpha = 0.28f),
+                            p.glassEdge.copy(alpha = 0.25f)
                         )
                     ),
-                    shape = RoundedCornerShape(50)
+                    shape = RoundedCornerShape(100.dp)
                 )
-                .padding(horizontal = 8.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(7.dp)
         ) {
-            items.forEach { item ->
-                val isSelected = selectedIndex == item.index
-                val pillBg by animateColorAsState(
-                    targetValue = if (isSelected) AntiqueGold else Color.Transparent,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "pill_bg"
-                )
-                val contentTint by animateColorAsState(
-                    targetValue = if (isSelected) ObsidianBlack else SilverMuted,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "pill_tint"
-                )
-                val iconScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.08f else 0.96f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    ),
-                    label = "pill_icon_scale"
-                )
+            val count = items.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / count
+            val targetOffset = slotWidth * activeSlot
 
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(pillBg)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (!isSelected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelect(item.index)
-                            }
-                        }
-                        .padding(
-                            horizontal = if (isSelected) 16.dp else 13.dp,
-                            vertical = 10.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label,
-                        tint = contentTint,
-                        modifier = Modifier
-                            .size(21.dp)
-                            .graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            }
+            // Single Physically-Sliding Pill Indicator with HAZEE overshoot spring!
+            val indicatorOffset by animateDpAsState(
+                targetValue = targetOffset,
+                animationSpec = spring(
+                    dampingRatio = 0.68f,
+                    stiffness = 340f
+                ),
+                label = "sliding_pill_x"
+            )
+
+            // Sliding Active Capsule Background
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(100.dp),
+                        ambientColor = p.accent.copy(alpha = 0.40f),
+                        spotColor = p.accent.copy(alpha = 0.35f)
                     )
-                    AnimatedVisibility(
-                        visible = isSelected,
-                        enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
-                            expandHorizontally(spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)),
-                        exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
-                            shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium))
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(p.accentBrush)
+                    .border(
+                        width = 0.8.dp,
+                        color = Color.White.copy(alpha = 0.28f),
+                        shape = RoundedCornerShape(100.dp)
+                    )
+            )
+
+            // Equal-Width Foreground Tab Buttons (Thin Outline Icon + Always-Visible Label)
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val isSelected = selectedIndex == item.index
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) p.onAccent else p.muted,
+                        animationSpec = tween(durationMillis = 260),
+                        label = "tab_tint"
+                    )
+                    val liftY by animateDpAsState(
+                        targetValue = if (isSelected) (-2).dp else 0.dp,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f),
+                        label = "icon_lift"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.09f else 0.98f,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f),
+                        label = "icon_scale"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(100.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (!isSelected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(item.index)
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Row {
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                text = item.label,
-                                color = ObsidianBlack,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = tint,
+                            modifier = Modifier
+                                .offset(y = liftY)
+                                .size(21.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = item.label,
+                            color = tint,
+                            fontSize = 9.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -249,7 +388,7 @@ fun OneUiFloatingPillBottomBar(
 }
 
 /**
- * Modern One UI 18dp Soft-Filled Input Field (zero boxy borders).
+ * Modern One UI Soft-Filled Rounded TextField (theme-aware).
  */
 @Composable
 fun OneUiTextField(
@@ -259,6 +398,7 @@ fun OneUiTextField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true
 ) {
+    val p = LocalStudioPalette.current
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -266,22 +406,22 @@ fun OneUiTextField(
         singleLine = singleLine,
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = FieldFillDark,
-            unfocusedContainerColor = FieldFillDark.copy(alpha = 0.85f),
-            focusedBorderColor = AntiqueGold,
-            unfocusedBorderColor = Color.White.copy(alpha = 0.10f),
-            focusedLabelColor = RimLightGold,
-            unfocusedLabelColor = SilverMuted,
-            cursorColor = RimLightGold,
-            focusedTextColor = IvoryWhite,
-            unfocusedTextColor = IvoryWhite
+            focusedContainerColor = p.fieldFill,
+            unfocusedContainerColor = p.fieldFill.copy(alpha = 0.88f),
+            focusedBorderColor = p.accent,
+            unfocusedBorderColor = p.muted.copy(alpha = 0.25f),
+            focusedLabelColor = p.accent,
+            unfocusedLabelColor = p.muted,
+            cursorColor = p.accent,
+            focusedTextColor = p.ink,
+            unfocusedTextColor = p.ink
         ),
         modifier = modifier.fillMaxWidth()
     )
 }
 
 /**
- * One UI Pill Gold Gradient CTA Button with Spring Press Animation.
+ * Pill Gradient CTA Button with Spring Press.
  */
 @Composable
 fun OneUiGoldButton(
@@ -291,14 +431,21 @@ fun OneUiGoldButton(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
+    val p = LocalStudioPalette.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
+            .shadow(
+                elevation = if (enabled) 10.dp else 0.dp,
+                shape = RoundedCornerShape(50),
+                ambientColor = p.accent.copy(alpha = 0.35f),
+                spotColor = p.accent.copy(alpha = 0.35f)
+            )
             .clip(RoundedCornerShape(50))
             .background(
-                if (enabled) GoldButtonBrush
-                else Brush.horizontalGradient(listOf(Color(0xFF3A3A44), Color(0xFF2A2A32)))
+                if (enabled) p.accentBrush
+                else Brush.horizontalGradient(listOf(p.muted.copy(alpha = 0.3f), p.muted.copy(alpha = 0.2f)))
             )
             .bouncyClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -309,12 +456,12 @@ fun OneUiGoldButton(
             modifier = Modifier.padding(horizontal = 20.dp)
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = ObsidianBlack, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(
                 text = text,
-                color = if (enabled) ObsidianBlack else SilverMuted,
+                color = if (enabled) p.onAccent else p.muted,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.3.sp
@@ -329,14 +476,16 @@ fun OneUiOutlinePillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    accent: Color = RimLightGold
+    accent: Color? = null
 ) {
+    val p = LocalStudioPalette.current
+    val tint = accent ?: p.accent
     Box(
         modifier = modifier
             .height(46.dp)
             .clip(RoundedCornerShape(50))
-            .background(accent.copy(alpha = 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .background(tint.copy(alpha = 0.11f))
+            .border(1.dp, tint.copy(alpha = 0.45f), RoundedCornerShape(50))
             .bouncyClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -346,27 +495,28 @@ fun OneUiOutlinePillButton(
             modifier = Modifier.padding(horizontal = 16.dp)
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(7.dp))
             }
-            Text(text = text, color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = text, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
 fun OneUiStatusPill(label: String) {
+    val p = LocalStudioPalette.current
     val (bg, fg) = when (label.lowercase()) {
         "confirmed", "verified", "advance verified", "paid in full", "completed", "delivered", "downloads unlocked" ->
             EmeraldSuccess.copy(alpha = 0.16f) to EmeraldSuccess
         "pending", "slip uploaded", "unpaid", "proofing mode" ->
-            AmberWarning.copy(alpha = 0.16f) to AmberWarning
+            AmberWarning.copy(alpha = 0.18f) to (if (p.isDark) AmberWarning else Color(0xFFB45309))
         "editing", "printing", "dispatched" ->
             SkyInfo.copy(alpha = 0.16f) to SkyInfo
         "cancelled", "rejected" ->
             RoseDanger.copy(alpha = 0.16f) to RoseDanger
         else ->
-            ChampagneSoft to RimLightGold
+            p.accent.copy(alpha = 0.15f) to p.accent
     }
     Box(
         modifier = Modifier
@@ -380,10 +530,11 @@ fun OneUiStatusPill(label: String) {
 }
 
 /**
- * Animated Order Stepper Bar (Pending -> Confirmed -> Editing -> Completed)
+ * Animated Order Stepper Bar
  */
 @Composable
 fun OrderProgressStepper(status: String) {
+    val p = LocalStudioPalette.current
     val steps = listOf("Pending", "Confirmed", "Editing", "Completed")
     val currentStep = when (status.lowercase()) {
         "confirmed" -> 1
@@ -403,14 +554,14 @@ fun OrderProgressStepper(status: String) {
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(p.muted.copy(alpha = 0.18f))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(progress)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
-                    .background(GoldButtonBrush)
+                    .background(p.accentBrush)
             )
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -418,10 +569,157 @@ fun OrderProgressStepper(status: String) {
                 Text(
                     text = name,
                     fontSize = 10.sp,
-                    fontWeight = if (idx <= currentStep) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (idx <= currentStep) RimLightGold else SilverMuted.copy(alpha = 0.55f)
+                    fontWeight = if (idx <= currentStep) FontWeight.Bold else FontWeight.Normal,
+                    color = if (idx <= currentStep) p.accent else p.muted.copy(alpha = 0.65f)
                 )
             }
+        }
+    }
+}
+
+/**
+ * Full Interactive Appearance Customizer Bottom Sheet (5 Themes + Glass Mode + Corner Radius + Ambient Orbs)
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppearanceCustomizerSheet(
+    settings: AppearanceSettings,
+    onUpdate: (AppearanceSettings) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val p = LocalStudioPalette.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = p.surface,
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Outlined.Palette, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
+                Column {
+                    StudioEyebrow("Studio Appearance")
+                    Text("Customize Your Look", style = MaterialTheme.typography.headlineMedium)
+                }
+            }
+
+            // 1. Theme Presets
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Color Theme", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(StudioThemePreset.entries) { preset ->
+                        val preview = paletteFor(settings.copy(theme = preset))
+                        val isSelected = settings.theme == preset
+                        Column(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(preview.bg)
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) preview.accent else p.muted.copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(20.dp)
+                                )
+                                .bouncyClickable { onUpdate(settings.copy(theme = preset)) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(preview.accent))
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(preview.headerStart))
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                preset.label,
+                                color = preview.ink,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Glass Surface Mode
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Surface Style", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    GlassStyleMode.entries.forEach { mode ->
+                        val selected = settings.glassMode == mode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) p.accent else p.fieldFill)
+                                .border(1.dp, if (selected) p.accentLight else p.muted.copy(alpha = 0.25f), RoundedCornerShape(50))
+                                .bouncyClickable { onUpdate(settings.copy(glassMode = mode)) }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                mode.label,
+                                color = if (selected) p.onAccent else p.ink,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. One UI Card Roundness
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Card Corner Roundness", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    CornerPreset.entries.forEach { cp ->
+                        val selected = settings.cornerPreset == cp
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) p.accent else p.fieldFill)
+                                .border(1.dp, if (selected) p.accentLight else p.muted.copy(alpha = 0.25f), RoundedCornerShape(50))
+                                .bouncyClickable { onUpdate(settings.copy(cornerPreset = cp)) }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "${cp.label} (${cp.cardDp}dp)",
+                                color = if (selected) p.onAccent else p.ink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Ambient Glow Orbs Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(p.fieldFill)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Ambient Floating Glow Orbs", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Soft animated studio lighting in background", color = p.muted, fontSize = 11.sp)
+                }
+                Switch(
+                    checked = settings.ambientOrbs,
+                    onCheckedChange = { onUpdate(settings.copy(ambientOrbs = it)) }
+                )
+            }
+
+            OneUiGoldButton(text = "Done", onClick = onDismiss)
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
@@ -476,7 +774,7 @@ fun StudioSmartImage(
 }
 
 /**
- * Full-Screen Luxury Lightbox Viewer (supports Drawable Res OR URL/Base64 Bank Slip!).
+ * Full-Screen Luxury Lightbox Viewer
  */
 @Composable
 fun FullscreenLightboxDialog(
@@ -485,6 +783,7 @@ fun FullscreenLightboxDialog(
     drawableRes: Int? = null,
     onDismiss: () -> Unit
 ) {
+    val p = LocalStudioPalette.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -504,14 +803,14 @@ fun FullscreenLightboxDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, color = IvoryWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(title, color = Color.White, fontFamily = FontFamily.Serif, fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(CardElevated)
+                        .background(Color(0xFF1F1F28))
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = IvoryWhite)
+                    Icon(Icons.Outlined.Close, contentDescription = "Close", tint = Color.White)
                 }
             }
 
@@ -519,8 +818,8 @@ fun FullscreenLightboxDialog(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, GoldBorderSubtle, RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(26.dp))
+                    .border(1.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
             ) {
                 if (!imageUrl.isNullOrBlank()) {
                     StudioSmartImage(
