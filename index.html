@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A&amp;P Fine Art Photography — Framing Timeless Stories</title>
+    <link rel="icon" type="image/jpeg" href="./assets/logo.jpg?v=2" />
+    <meta
+      name="description"
+      content="A&P Fine Art Photography Sri Lanka — Framing Timeless Stories. Weddings, Portraits, Events & Commercial Photography."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <!-- Live Firebase / Demo Sync Indicator -->
+    <div id="sync-banner" class="sync-banner"></div>
+
+    <!-- Navigation -->
+    <header class="navbar">
+      <div class="container nav-inner">
+        <div class="brand-lockup" data-nav="home" role="button" tabindex="0">
+          <div class="brand-badge">
+            <img src="./assets/logo.jpg?v=2" alt="A&amp;P Fine Art Photography Logo" />
+          </div>
+          <div>
+            <span class="brand-text-main">A&amp;P Fine Art</span>
+            <span class="brand-text-sub">Framing Timeless Stories</span>
+          </div>
+        </div>
+
+        <nav>
+          <ul id="nav-links" class="nav-links">
+            <li><button class="nav-link" data-nav="home">Showcase</button></li>
+            <li><button class="nav-link" data-nav="booking">Packages &amp; Book</button></li>
+            <li><button class="nav-link" data-nav="prints">Prints &amp; Albums</button></li>
+            <li><button class="nav-link" data-nav="gallery">Client Gallery</button></li>
+            <li><button class="nav-link" data-nav="orders">My Orders</button></li>
+            <li>
+              <button id="nav-admin-btn" class="nav-link admin-pill hidden" data-nav="admin">
+                ✦ Admin Studio
+              </button>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="nav-actions">
+          <div id="auth-slot"></div>
+          <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Menu">☰</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Root -->
+    <main id="app-root"></main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="brand-lockup" style="margin-bottom: 14px">
+              <div class="brand-badge">
+                <img src="./assets/logo.jpg?v=2" alt="A&amp;P Fine Art Photography Logo" />
+              </div>
+              <div>
+                <span class="brand-text-main">A&amp;P Fine Art Photography</span>
+                <span class="brand-text-sub">Framing Timeless Stories</span>
+              </div>
+            </div>
+            <p class="muted small" style="max-width: 380px">
+              Weddings • Portraits • Events • Commercial Photography in Sri Lanka.
+              Real-time booking, bank slip verification, fine-art album store, and
+              private client galleries synced seamlessly across Web &amp; Android.
+            </p>
+          </div>
+          <div>
+            <div class="eyebrow" style="margin-bottom: 14px">Quick Links</div>
+            <div style="display: flex; flex-direction: column; gap: 8px" class="small muted">
+              <a href="#booking" data-nav="booking">Photography Packages &amp; Calendar</a>
+              <a href="#prints" data-nav="prints">Fine-Art Prints, Frames &amp; Albums</a>
+              <a href="#gallery" data-nav="gallery">Private Client Proofing Gallery</a>
+              <a href="#orders" data-nav="orders">Track My Bookings &amp; Orders</a>
+            </div>
+          </div>
+          <div>
+            <div class="eyebrow" style="margin-bottom: 14px">Studio Contact</div>
+            <div style="display: flex; flex-direction: column; gap: 10px" class="small">
+              <a
+                href="https://wa.me/94707700818"
+                target="_blank"
+                rel="noopener"
+                class="gold-text"
+                >WhatsApp / Call: +94 70 770 0818</a
+              >
+              <a href="mailto:apfineartphotography@gmail.com" class="muted"
+                >apfineartphotography@gmail.com</a
+              >
+              <a
+                href="https://web.facebook.com/people/AP-Fine-Art-Photography/61588776976968/"
+                target="_blank"
+                rel="noopener"
+                class="muted"
+                >Facebook: A&amp;P Fine Art Photography ↗</a
+              >
+              <span class="muted">Sri Lanka</span>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© <span id="footer-year"></span> A&amp;P Fine Art Photography. All rights reserved.</span>
+          <span>Web &amp; Native Kotlin Android App • Powered by Firebase Real-Time Sync</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Modal Root & Toast Container -->
+    <div id="modal-root"></div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
