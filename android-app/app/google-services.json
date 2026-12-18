@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "954670069083",
+    "project_id": "ap-fine-art-photography",
+    "storage_bucket": "ap-fine-art-photography.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:954670069083:android:5f85ad18aacdaaf672567e",
+        "android_client_info": {
+          "package_name": "com.apfineart.photography"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "954670069083-usavec4iapi79pqf9ib1sccnoceoe3fr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAAPizIBUni2YbdPQUCWD8jPMZESLVvJWY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "954670069083-usavec4iapi79pqf9ib1sccnoceoe3fr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
