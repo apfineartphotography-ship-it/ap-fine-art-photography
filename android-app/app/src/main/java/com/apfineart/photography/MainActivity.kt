@@ -10,14 +10,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,17 +30,20 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,8 +64,18 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            APFineArtTheme {
-                APFineArtApp()
+            val context = LocalContext.current
+            val store = remember { AppearanceStore(context) }
+            var appearance by remember { mutableStateOf(store.load()) }
+
+            APFineArtTheme(settings = appearance) {
+                APFineArtApp(
+                    appearance = appearance,
+                    onUpdateAppearance = { updated ->
+                        appearance = updated
+                        store.save(updated)
+                    }
+                )
             }
         }
     }
@@ -65,14 +83,20 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun APFineArtApp(vm: StudioViewModel = viewModel()) {
+fun APFineArtApp(
+    appearance: AppearanceSettings,
+    onUpdateAppearance: (AppearanceSettings) -> Unit,
+    vm: StudioViewModel = viewModel()
+) {
     val context = LocalContext.current
+    val p = LocalStudioPalette.current
     val user by vm.user.collectAsState()
     val toastMsg by vm.toastMessage.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var activeTab by remember { mutableIntStateOf(0) }
     var showAccountSheet by remember { mutableStateOf(false) }
+    var showCustomizerSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(toastMsg) {
         toastMsg?.let {
@@ -113,125 +137,181 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
         googleSignInLauncher.launch(client.signInIntent)
     }
 
+    // Thin crisp Outlined icons matching HAZEE Glass Studio
     val navItems = remember(user?.isAdmin, vm.isFirebaseReady) {
         buildList {
-            add(PillNavItem(0, "Book", Icons.Rounded.CameraAlt))
-            add(PillNavItem(1, "Prints", Icons.Rounded.PhotoLibrary))
-            add(PillNavItem(2, "Gallery", Icons.Rounded.Favorite))
-            add(PillNavItem(3, "Orders", Icons.Rounded.ReceiptLong))
+            add(PillNavItem(0, "Book", Icons.Outlined.PhotoCamera))
+            add(PillNavItem(1, "Prints", Icons.Outlined.Collections))
+            add(PillNavItem(2, "Gallery", Icons.Outlined.FavoriteBorder))
+            add(PillNavItem(3, "Orders", Icons.Outlined.ReceiptLong))
             if (user?.isAdmin == true || !vm.isFirebaseReady) {
-                add(PillNavItem(4, "Admin", Icons.Rounded.AutoAwesome))
+                add(PillNavItem(4, "Admin", Icons.Outlined.Tune))
             }
         }
     }
 
+    // Animated specular sweep inside the curved top header
+    val headerAnim = rememberInfiniteTransition(label = "header_light")
+    val lightShift by headerAnim.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 18000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "header_shift"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF100F14), ObsidianBlack, Color(0xFF050507))
-                )
-            )
+            .background(Brush.verticalGradient(listOf(p.bgSecondary, p.bg)))
     ) {
+        // Floating Ambient Glow Orbs Layer
+        AmbientGlowLayer()
+
         Column(modifier = Modifier.fillMaxSize()) {
-            // One UI 9.5 Spacious Translucent Header
-            Row(
+            // HAZEE × One UI Curved Luxury Header (bottom corners 30dp)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ap_logo),
-                        contentDescription = "A&P Logo",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .border(1.2.dp, RimLightGold, CircleShape)
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp),
+                        ambientColor = p.accent.copy(alpha = 0.25f)
                     )
-                    Column {
-                        Text(
-                            "A&P FINE ART",
-                            color = IvoryWhite,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.8.sp
+                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                    .background(p.headerBrush)
+            ) {
+                // Animated soft radial studio highlight inside header
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val center = Offset(size.width * lightShift, size.height * 0.2f)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(p.accentLight.copy(alpha = 0.22f), Color.Transparent),
+                            center = center,
+                            radius = size.width * 0.6f
+                        ),
+                        radius = size.width * 0.6f,
+                        center = center
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ap_logo),
+                            contentDescription = "A&P Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .border(1.3.dp, p.accentLight, CircleShape)
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Column {
+                            Text(
+                                "A&P Fine Art",
+                                color = p.headerInk,
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.3.sp
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (vm.isFirebaseReady) EmeraldSuccess else p.accentLight)
+                                )
+                                Text(
+                                    if (vm.isFirebaseReady) "Live Sync • ${appearance.theme.label}" else "Preview • ${appearance.theme.label}",
+                                    color = p.headerInk.copy(alpha = 0.72f),
+                                    fontSize = 10.5.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // 1-Tap Appearance Customizer Pill Button
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .border(1.dp, p.accentLight.copy(alpha = 0.55f), CircleShape)
+                                .bouncyClickable { showCustomizerSheet = true },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (vm.isFirebaseReady) EmeraldSuccess else RimLightGold)
+                            Icon(
+                                imageVector = Icons.Outlined.Palette,
+                                contentDescription = "Customize UI",
+                                tint = p.accentLight,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        // Account Pill
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .border(1.dp, p.accentLight.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                .bouncyClickable {
+                                    if (user == null) triggerGoogleSignIn() else showAccountSheet = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (user?.isAdmin == true) Icons.Outlined.Verified else Icons.Outlined.PersonOutline,
+                                contentDescription = "Account",
+                                tint = p.accentLight,
+                                modifier = Modifier.size(17.dp)
                             )
                             Text(
-                                if (vm.isFirebaseReady) "Live Real-Time Sync" else "Preview Mode",
-                                color = if (vm.isFirebaseReady) EmeraldSuccess else RimLightGold,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
+                                text = when {
+                                    user == null -> "Sign In"
+                                    user?.isAdmin == true -> "Admin"
+                                    else -> user?.displayName?.substringBefore(" ") ?: "Me"
+                                },
+                                color = p.headerInk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 }
-
-                // Floating Account Pill
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(CardElevated)
-                        .border(1.dp, GoldBorderSubtle, RoundedCornerShape(50))
-                        .bouncyClickable {
-                            if (user == null) triggerGoogleSignIn() else showAccountSheet = true
-                        }
-                        .padding(horizontal = 13.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = if (user?.isAdmin == true) Icons.Rounded.Verified else Icons.Rounded.AccountCircle,
-                        contentDescription = "Account",
-                        tint = RimLightGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = when {
-                            user == null -> "Sign In"
-                            user?.isAdmin == true -> "Admin"
-                            else -> user?.displayName?.substringBefore(" ") ?: "Account"
-                        },
-                        color = IvoryWhite,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
 
-            // Smooth Spring Animated Screen Switcher
+            // HAZEE-style Glass View Enter Transition (smooth vertical float + fade)
             AnimatedContent(
                 targetState = activeTab,
                 modifier = Modifier.weight(1f),
                 transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
-                        slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { it / 8 * direction } +
-                        scaleIn(initialScale = 0.97f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                        .togetherWith(
-                            fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
-                                slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { -it / 10 * direction }
-                        )
+                    (fadeIn(tween(340)) +
+                        slideInVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { 26 })
+                        .togetherWith(fadeOut(tween(180)))
                 },
-                label = "screen_transition"
+                label = "glass_view_transition"
             ) { tab ->
                 when (tab) {
                     0 -> BookingHomeScreen(vm)
@@ -243,23 +323,23 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
             }
         }
 
-        // Snackbar positioned cleanly above the floating pill bar
+        // Floating Pill Toast positioned cleanly above the sliding pill bottom bar
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 86.dp, start = 16.dp, end = 16.dp)
+                .padding(bottom = 92.dp, start = 18.dp, end = 18.dp)
         ) { data ->
             Snackbar(
                 snackbarData = data,
-                containerColor = CardElevated,
-                contentColor = RimLightGold,
-                shape = RoundedCornerShape(18.dp)
+                containerColor = p.accent,
+                contentColor = p.onAccent,
+                shape = RoundedCornerShape(50)
             )
         }
 
-        // One UI 9.5 Floating Frosted Pill Bottom Bar
+        // TRUE HAZEE × One UI 9.5 Physically-Sliding Single Pill Glass Bottom Bar
         OneUiFloatingPillBottomBar(
             items = navItems,
             selectedIndex = activeTab,
@@ -268,11 +348,20 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
         )
     }
 
-    // One UI Account & Sign-In Bottom Sheet
+    // Appearance Customizer Bottom Sheet (5 Themes + Glass + Corners + Ambient Orbs)
+    if (showCustomizerSheet) {
+        AppearanceCustomizerSheet(
+            settings = appearance,
+            onUpdate = onUpdateAppearance,
+            onDismiss = { showCustomizerSheet = false }
+        )
+    }
+
+    // Account Bottom Sheet
     if (showAccountSheet) {
         ModalBottomSheet(
             onDismissRequest = { showAccountSheet = false },
-            containerColor = CharcoalSurface,
+            containerColor = p.surface,
             shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         ) {
             Column(
@@ -283,13 +372,22 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (user != null) {
+                    StudioEyebrow(if (user?.isAdmin == true) "Studio Admin Access" else "Client Account")
                     Text(user?.displayName.orEmpty(), style = MaterialTheme.typography.headlineMedium)
-                    Text(user?.email.orEmpty(), color = RimLightGold, fontSize = 13.sp)
-                    OneUiStatusPill(if (user?.isAdmin == true) "Studio Admin Access" else "Client Account")
-                    Spacer(Modifier.height(6.dp))
+                    Text(user?.email.orEmpty(), color = p.accent, fontSize = 13.sp)
+                    Spacer(Modifier.height(4.dp))
+                    OneUiOutlinePillButton(
+                        text = "Customize App Theme & Glass",
+                        icon = Icons.Outlined.Palette,
+                        onClick = {
+                            showAccountSheet = false
+                            showCustomizerSheet = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OneUiOutlinePillButton(
                         text = "Sign Out",
-                        icon = Icons.Rounded.Logout,
+                        icon = Icons.Outlined.Logout,
                         accent = RoseDanger,
                         onClick = {
                             vm.signOut()
@@ -299,9 +397,10 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    Text("Sign in to A&P Fine Art", style = MaterialTheme.typography.headlineMedium, color = RimLightGold)
+                    StudioEyebrow("Google Account")
+                    Text("Sign in to A&P Fine Art", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Sync your shoot bookings, bank slips & album selections in real time.",
+                        "Sync your shoot bookings, bank slips & album selections live.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     OneUiGoldButton(
