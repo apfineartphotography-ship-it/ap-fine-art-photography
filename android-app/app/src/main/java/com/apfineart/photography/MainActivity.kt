@@ -1,22 +1,38 @@
 package com.apfineart.photography
 
 import android.app.Activity
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -24,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apfineart.photography.ui.components.*
 import com.apfineart.photography.ui.screens.*
 import com.apfineart.photography.ui.theme.*
 import com.apfineart.photography.viewmodel.StudioViewModel
@@ -33,6 +50,10 @@ import com.google.android.gms.common.api.ApiException
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         setContent {
             APFineArtTheme {
@@ -51,7 +72,7 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
     val snackbarHostState = remember { SnackbarHostState() }
 
     var activeTab by remember { mutableIntStateOf(0) }
-    var showDemoLoginDialog by remember { mutableStateOf(false) }
+    var showAccountSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(toastMsg) {
         toastMsg?.let {
@@ -71,7 +92,7 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
                 if (token != null) {
                     vm.signInWithGoogleToken(token)
                 } else {
-                    vm.showToast("Google Sign-In needs your Firebase Web Client ID in build.gradle.kts")
+                    vm.showToast("Google Sign-In needs Firebase Web Client ID")
                 }
             } catch (e: Exception) {
                 vm.showToast("Google Sign-In error: ${e.localizedMessage}")
@@ -81,7 +102,7 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
 
     fun triggerGoogleSignIn() {
         if (!vm.isFirebaseReady || BuildConfig.GOOGLE_WEB_CLIENT_ID.startsWith("YOUR_")) {
-            showDemoLoginDialog = true
+            showAccountSheet = true
             return
         }
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -92,130 +113,216 @@ fun APFineArtApp(vm: StudioViewModel = viewModel()) {
         googleSignInLauncher.launch(client.signInIntent)
     }
 
-    Scaffold(
-        containerColor = ObsidianBlack,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CharcoalSurface,
-                    titleContentColor = IvoryWhite
-                ),
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ap_logo),
-                            contentDescription = "A&P Logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, AntiqueGold, CircleShape)
-                        )
-                        Column {
-                            Text("A&P FINE ART", fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                            Text(
-                                if (vm.isFirebaseReady) "Framing Timeless Stories • Live" else "Framing Timeless Stories • Preview",
-                                color = if (vm.isFirebaseReady) EmeraldSuccess else RimLightGold,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (user == null) {
-                        TextButton(onClick = { triggerGoogleSignIn() }) {
-                            Text("Google Sign In", color = RimLightGold, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else {
-                        TextButton(onClick = { vm.signOut() }) {
-                            Text(
-                                "${if (user?.isAdmin == true) "✦ Admin" else "Client"} • Logout",
-                                color = RimLightGold,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = CharcoalSurface) {
-                NavigationBarItem(
-                    selected = activeTab == 0,
-                    onClick = { activeTab = 0 },
-                    icon = { Icon(Icons.Default.PhotoCamera, contentDescription = "Book") },
-                    label = { Text("Book", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = activeTab == 1,
-                    onClick = { activeTab = 1 },
-                    icon = { Icon(Icons.Default.Collections, contentDescription = "Prints") },
-                    label = { Text("Prints", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = activeTab == 2,
-                    onClick = { activeTab = 2 },
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = "Gallery") },
-                    label = { Text("Gallery", fontSize = 10.sp) }
-                )
-                NavigationBarItem(
-                    selected = activeTab == 3,
-                    onClick = { activeTab = 3 },
-                    icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "Orders") },
-                    label = { Text("Orders", fontSize = 10.sp) }
-                )
-                if (user?.isAdmin == true || !vm.isFirebaseReady) {
-                    NavigationBarItem(
-                        selected = activeTab == 4,
-                        onClick = { activeTab = 4 },
-                        icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = "Admin") },
-                        label = { Text("Admin", fontSize = 10.sp) }
-                    )
-                }
-            }
-        }
-    ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            when (activeTab) {
-                0 -> BookingHomeScreen(vm)
-                1 -> PrintStoreScreen(vm)
-                2 -> PrivateGalleryScreen(vm)
-                3 -> MyOrdersScreen(vm)
-                4 -> AdminDashboardScreen(vm)
+    val navItems = remember(user?.isAdmin, vm.isFirebaseReady) {
+        buildList {
+            add(PillNavItem(0, "Book", Icons.Rounded.CameraAlt))
+            add(PillNavItem(1, "Prints", Icons.Rounded.PhotoLibrary))
+            add(PillNavItem(2, "Gallery", Icons.Rounded.Favorite))
+            add(PillNavItem(3, "Orders", Icons.Rounded.ReceiptLong))
+            if (user?.isAdmin == true || !vm.isFirebaseReady) {
+                add(PillNavItem(4, "Admin", Icons.Rounded.AutoAwesome))
             }
         }
     }
 
-    if (showDemoLoginDialog) {
-        AlertDialog(
-            onDismissRequest = { showDemoLoginDialog = false },
-            containerColor = CharcoalSurface,
-            title = { Text("Google Sign-In (Preview Mode)", color = RimLightGold) },
-            text = {
-                Text(
-                    "Once you add google-services.json and your Web Client ID, this opens real Google Sign-In. Pick a role to test now:",
-                    color = SilverMuted
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF100F14), ObsidianBlack, Color(0xFF050507))
                 )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        vm.signInDemo(asAdmin = true)
-                        activeTab = 4
-                        showDemoLoginDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AntiqueGold, contentColor = ObsidianBlack)
-                ) { Text("Studio Admin") }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = {
-                        vm.signInDemo(asAdmin = false)
-                        showDemoLoginDialog = false
+            )
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // One UI 9.5 Spacious Translucent Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ap_logo),
+                        contentDescription = "A&P Logo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .border(1.2.dp, RimLightGold, CircleShape)
+                    )
+                    Column {
+                        Text(
+                            "A&P FINE ART",
+                            color = IvoryWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.8.sp
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (vm.isFirebaseReady) EmeraldSuccess else RimLightGold)
+                            )
+                            Text(
+                                if (vm.isFirebaseReady) "Live Real-Time Sync" else "Preview Mode",
+                                color = if (vm.isFirebaseReady) EmeraldSuccess else RimLightGold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
-                ) { Text("Client Account", color = IvoryWhite) }
+                }
+
+                // Floating Account Pill
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(CardElevated)
+                        .border(1.dp, GoldBorderSubtle, RoundedCornerShape(50))
+                        .bouncyClickable {
+                            if (user == null) triggerGoogleSignIn() else showAccountSheet = true
+                        }
+                        .padding(horizontal = 13.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (user?.isAdmin == true) Icons.Rounded.Verified else Icons.Rounded.AccountCircle,
+                        contentDescription = "Account",
+                        tint = RimLightGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = when {
+                            user == null -> "Sign In"
+                            user?.isAdmin == true -> "Admin"
+                            else -> user?.displayName?.substringBefore(" ") ?: "Account"
+                        },
+                        color = IvoryWhite,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
+
+            // Smooth Spring Animated Screen Switcher
+            AnimatedContent(
+                targetState = activeTab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
+                        slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) { it / 8 * direction } +
+                        scaleIn(initialScale = 0.97f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                        .togetherWith(
+                            fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
+                                slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { -it / 10 * direction }
+                        )
+                },
+                label = "screen_transition"
+            ) { tab ->
+                when (tab) {
+                    0 -> BookingHomeScreen(vm)
+                    1 -> PrintStoreScreen(vm)
+                    2 -> PrivateGalleryScreen(vm)
+                    3 -> MyOrdersScreen(vm)
+                    4 -> AdminDashboardScreen(vm)
+                }
+            }
+        }
+
+        // Snackbar positioned cleanly above the floating pill bar
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 86.dp, start = 16.dp, end = 16.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                containerColor = CardElevated,
+                contentColor = RimLightGold,
+                shape = RoundedCornerShape(18.dp)
+            )
+        }
+
+        // One UI 9.5 Floating Frosted Pill Bottom Bar
+        OneUiFloatingPillBottomBar(
+            items = navItems,
+            selectedIndex = activeTab,
+            onSelect = { activeTab = it },
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
+    }
+
+    // One UI Account & Sign-In Bottom Sheet
+    if (showAccountSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAccountSheet = false },
+            containerColor = CharcoalSurface,
+            shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (user != null) {
+                    Text(user?.displayName.orEmpty(), style = MaterialTheme.typography.headlineMedium)
+                    Text(user?.email.orEmpty(), color = RimLightGold, fontSize = 13.sp)
+                    OneUiStatusPill(if (user?.isAdmin == true) "Studio Admin Access" else "Client Account")
+                    Spacer(Modifier.height(6.dp))
+                    OneUiOutlinePillButton(
+                        text = "Sign Out",
+                        icon = Icons.Rounded.Logout,
+                        accent = RoseDanger,
+                        onClick = {
+                            vm.signOut()
+                            if (activeTab == 4) activeTab = 0
+                            showAccountSheet = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text("Sign in to A&P Fine Art", style = MaterialTheme.typography.headlineMedium, color = RimLightGold)
+                    Text(
+                        "Sync your shoot bookings, bank slips & album selections in real time.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    OneUiGoldButton(
+                        text = "Continue as Client (Preview)",
+                        onClick = {
+                            vm.signInDemo(asAdmin = false)
+                            showAccountSheet = false
+                        }
+                    )
+                    OneUiOutlinePillButton(
+                        text = "Continue as Studio Admin",
+                        onClick = {
+                            vm.signInDemo(asAdmin = true)
+                            activeTab = 4
+                            showAccountSheet = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+        }
     }
 }
