@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email in [
+          'apfineartphotography@gmail.com'
+        ];
+    }
+
+    // Public showcase & catalog (clients read, only Admin writes)
+    match /packages/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /portfolio/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Studio settings (bank details, tagline, advance %)
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Calendar availability: everyone can see blocked dates, only Admin toggles them
+    match /blockedDates/{dateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Shoot bookings: clients create & view/update own slip, Admin manages all
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.clientEmail == request.auth.token.email
+      ));
+      allow create: if isSignedIn();
+      allow update: if isAdmin() || (isSignedIn() && (
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentRef', 'slipImageUrl', 'paymentStatus'])
+      ));
+      allow delete: if isAdmin();
+    }
+
+    // Print, Frame & Album Orders
+    match /printOrders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        resource.data.clientEmail == request.auth.token.email
+      ));
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    // Private Client Galleries: Admin manages, clients read & update selectedPhotoIds
+    match /privateGalleries/{galleryId} {
+      allow read: if isAdmin() || isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selectedPhotoIds'])
+      );
+    }
+  }
+}
