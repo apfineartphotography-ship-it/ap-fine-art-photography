@@ -18,7 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +62,7 @@ private fun productDrawable(category: String, title: String): Int = when {
 
 @Composable
 fun BookingHomeScreen(vm: StudioViewModel) {
+    val p = LocalStudioPalette.current
     val packages by vm.packages.collectAsState()
     val bookings by vm.bookings.collectAsState()
     val blockedDates by vm.blockedDates.collectAsState()
@@ -115,17 +118,17 @@ fun BookingHomeScreen(vm: StudioViewModel) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 118.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // One UI Editorial Full-Bleed Hero Banner
+        // Editorial Full-Bleed Hero Banner
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(235.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .border(1.dp, FeaturedGoldStrokeBrush, RoundedCornerShape(30.dp))
+                    .height(226.dp)
+                    .clip(RoundedCornerShape(p.cardRadius))
+                    .border(1.1.dp, p.featuredStrokeBrush, RoundedCornerShape(p.cardRadius))
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.hero_camera),
@@ -139,9 +142,9 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    Color(0x33070709),
+                                    Color(0x22070709),
                                     Color(0x99070709),
-                                    Color(0xF2070709)
+                                    Color(0xF0070709)
                                 )
                             )
                         )
@@ -149,64 +152,51 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(22.dp)
+                        .padding(20.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ap_logo),
-                            contentDescription = "Official Logo",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, RimLightGold, CircleShape)
-                        )
-                        Column {
-                            Text(
-                                "A&P FINE ART PHOTOGRAPHY",
-                                color = RimLightGold,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.sp
-                            )
-                            Text(
-                                "Framing Timeless Stories",
-                                color = IvoryWhite,
-                                fontSize = 23.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = (-0.4).sp
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
+                    StudioEyebrow("A&P Fine Art • Sri Lanka", color = RimLightGold)
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        "Weddings • Portraits • Events • Commercial  |  Sri Lanka",
-                        color = SilverMuted,
+                        "Framing Timeless Stories",
+                        color = Color.White,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-0.5).sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Weddings • Portraits • Events • Commercial",
+                        color = Color(0xFFD0CED6),
                         fontSize = 12.sp
                     )
                 }
             }
         }
 
-        // Swipeable Fine-Art Portfolio Carousel
+        // Swipeable Portfolio Showcase Carousel
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom
                 ) {
-                    Text("Selected Works", style = MaterialTheme.typography.titleLarge)
-                    Text("Tap to expand", color = RimLightGold, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Column {
+                        StudioEyebrow("Portfolio")
+                        Spacer(Modifier.height(3.dp))
+                        Text("Selected Works", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text("Tap to expand", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(showcaseSlides) { slide ->
                         Box(
                             modifier = Modifier
-                                .width(235.dp)
-                                .height(165.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .border(0.9.dp, GlassCardStrokeBrush, RoundedCornerShape(24.dp))
+                                .width(232.dp)
+                                .height(162.dp)
+                                .clip(RoundedCornerShape(p.cardRadius))
+                                .border(0.9.dp, p.cardStrokeBrush, RoundedCornerShape(p.cardRadius))
                                 .bouncyClickable { lightboxSlide = slide }
                         ) {
                             Image(
@@ -234,7 +224,13 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp
                                 )
-                                Text(slide.title, color = IvoryWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    slide.title,
+                                    color = Color.White,
+                                    fontFamily = FontFamily.Serif,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
@@ -245,8 +241,10 @@ fun BookingHomeScreen(vm: StudioViewModel) {
         // 1. Expandable Spring Package Cards
         item {
             Column {
-                Text("1. Signature Collections", style = MaterialTheme.typography.titleLarge)
-                Text("Tap a package to view full deliverables & LKR advance.", style = MaterialTheme.typography.bodyMedium)
+                StudioEyebrow("Step 01")
+                Spacer(Modifier.height(3.dp))
+                Text("Signature Collections", style = MaterialTheme.typography.titleLarge)
+                Text("Tap a package to inspect deliverables & LKR advance.", style = MaterialTheme.typography.bodyMedium)
             }
         }
 
@@ -269,26 +267,32 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OneUiStatusPill(pkg.category)
-                    Text(pkg.duration, color = SilverMuted, fontSize = 12.sp)
+                    Text(pkg.duration, color = p.muted, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text(pkg.title, color = IvoryWhite, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text(pkg.title, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(2.dp))
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(formatLkr(pkg.priceLkr), color = RimLightGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        formatLkr(pkg.priceLkr),
+                        color = p.accent,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     if (isSelected) {
-                        Text("✓ Selected", color = EmeraldSuccess, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("✓ Selected", color = EmeraldSuccess, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(pkg.description, color = SilverMuted, fontSize = 13.sp)
+                Text(pkg.description, color = p.muted, fontSize = 13.sp)
 
                 if (isSelected) {
                     Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    HorizontalDivider(color = p.muted.copy(alpha = 0.16f))
                     Spacer(Modifier.height(10.dp))
                     pkg.features.forEach { feat ->
                         Row(
@@ -296,14 +300,14 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(vertical = 3.dp)
                         ) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = AntiqueGold, modifier = Modifier.size(15.dp))
-                            Text(feat, color = IvoryWhite.copy(alpha = 0.9f), fontSize = 13.sp)
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = p.accent, modifier = Modifier.size(16.dp))
+                            Text(feat, color = p.ink.copy(alpha = 0.9f), fontSize = 13.sp)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Advance (${StudioConfig.ADVANCE_PERCENT}%): ${formatLkr(advanceAmt)}",
-                        color = RimLightGold,
+                        "Recommended Advance (${StudioConfig.ADVANCE_PERCENT}%): ${formatLkr(advanceAmt)}",
+                        color = p.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -314,7 +318,8 @@ fun BookingHomeScreen(vm: StudioViewModel) {
         // 2. Live Availability Squircle Calendar Strip
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("2. Live Event Calendar", style = MaterialTheme.typography.titleLarge)
+                StudioEyebrow("Step 02")
+                Text("Live Event Calendar", style = MaterialTheme.typography.titleLarge)
                 Text("Real-time synced dates — tap a free date to reserve.", style = MaterialTheme.typography.bodyMedium)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(upcomingDates) { item ->
@@ -331,17 +336,17 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(
                                     when {
-                                        isPicked -> AntiqueGold
+                                        isPicked -> p.accent
                                         unavailable -> RoseDanger.copy(alpha = 0.14f)
-                                        else -> CharcoalSurface
+                                        else -> p.surface
                                     }
                                 )
                                 .border(
                                     width = if (isPicked) 1.5.dp else 1.dp,
                                     color = when {
-                                        isPicked -> RimLightGold
+                                        isPicked -> p.accentLight
                                         unavailable -> RoseDanger.copy(alpha = 0.35f)
-                                        else -> Color.White.copy(alpha = 0.10f)
+                                        else -> p.muted.copy(alpha = 0.18f)
                                     },
                                     shape = RoundedCornerShape(22.dp)
                                 )
@@ -351,7 +356,7 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                         ) {
                             Text(
                                 dow.uppercase(),
-                                color = if (isPicked) ObsidianBlack else SilverMuted,
+                                color = if (isPicked) p.onAccent else p.muted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -359,16 +364,17 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                             Text(
                                 dayNum,
                                 color = when {
-                                    isPicked -> ObsidianBlack
+                                    isPicked -> p.onAccent
                                     unavailable -> RoseDanger
-                                    else -> IvoryWhite
+                                    else -> p.ink
                                 },
-                                fontSize = 19.sp,
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 21.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 mon,
-                                color = if (isPicked) ObsidianBlack else SilverMuted,
+                                color = if (isPicked) p.onAccent else p.muted,
                                 fontSize = 10.sp
                             )
                             Spacer(Modifier.height(5.dp))
@@ -378,7 +384,7 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                                     .clip(CircleShape)
                                     .background(
                                         when {
-                                            isPicked -> ObsidianBlack
+                                            isPicked -> p.onAccent
                                             unavailable -> RoseDanger
                                             else -> EmeraldSuccess
                                         }
@@ -390,23 +396,25 @@ fun BookingHomeScreen(vm: StudioViewModel) {
             }
         }
 
-        // 3. One UI Booking & Bank Slip Form Card
+        // 3. Booking & Bank Slip Form Card
         item {
             OneUiCard(featured = selectedDate.isNotBlank()) {
-                Text("3. Reservation & Advance Slip", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(6.dp))
+                StudioEyebrow("Step 03")
+                Spacer(Modifier.height(3.dp))
+                Text("Reservation & Bank Slip", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(ChampagneSoft.copy(alpha = 0.15f))
-                        .border(0.8.dp, GoldBorderSubtle, RoundedCornerShape(16.dp))
+                        .background(p.accent.copy(alpha = 0.10f))
+                        .border(0.8.dp, p.accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                         .padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(StudioConfig.BANK_NAME, color = IvoryWhite, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Account: ${StudioConfig.ACCOUNT_NAME}", color = SilverMuted, fontSize = 12.sp)
-                        Text("No: ${StudioConfig.ACCOUNT_NO}", color = RimLightGold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(StudioConfig.BANK_NAME, color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Account: ${StudioConfig.ACCOUNT_NAME}", color = p.muted, fontSize = 12.sp)
+                        Text("No: ${StudioConfig.ACCOUNT_NO}", color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -421,8 +429,8 @@ fun BookingHomeScreen(vm: StudioViewModel) {
 
                     OneUiOutlinePillButton(
                         text = if (slipUri != null) "Bank Slip Attached ✓ (Change)" else "Upload Bank Transfer Slip",
-                        icon = Icons.Rounded.UploadFile,
-                        accent = if (slipUri != null) EmeraldSuccess else RimLightGold,
+                        icon = Icons.Outlined.UploadFile,
+                        accent = if (slipUri != null) EmeraldSuccess else p.accent,
                         onClick = { slipPicker.launch("image/*") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -435,14 +443,14 @@ fun BookingHomeScreen(vm: StudioViewModel) {
                                 .fillMaxWidth()
                                 .height(150.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .border(1.dp, GoldBorderSubtle, RoundedCornerShape(18.dp))
+                                .border(1.dp, p.accent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
                         )
                     }
 
                     Spacer(Modifier.height(4.dp))
                     OneUiGoldButton(
                         text = if (selectedDate.isNotBlank()) "Confirm Booking • $selectedDate" else "Pick a Free Date Above to Book",
-                        icon = Icons.Rounded.EventAvailable,
+                        icon = Icons.Outlined.EventAvailable,
                         onClick = {
                             val pkg = selectedPkg
                             if (pkg == null || selectedDate.isBlank() || clientName.isBlank() || clientPhone.isBlank()) {
@@ -486,6 +494,7 @@ fun BookingHomeScreen(vm: StudioViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrintStoreScreen(vm: StudioViewModel) {
+    val p = LocalStudioPalette.current
     val products by vm.products.collectAsState()
     val cart by vm.cart.collectAsState()
     val user by vm.user.collectAsState()
@@ -511,10 +520,12 @@ fun PrintStoreScreen(vm: StudioViewModel) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 118.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
+            StudioEyebrow("Fine Art Store")
+            Spacer(Modifier.height(3.dp))
             Text("Prints, Frames & Albums", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text("Museum-grade flush-mount linen albums & gallery frames.", style = MaterialTheme.typography.bodyMedium)
@@ -525,10 +536,10 @@ fun PrintStoreScreen(vm: StudioViewModel) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(if (selected) AntiqueGold else CharcoalSurface)
+                            .background(if (selected) p.accent else p.surface)
                             .border(
                                 1.dp,
-                                if (selected) RimLightGold else Color.White.copy(alpha = 0.10f),
+                                if (selected) p.accentLight else p.muted.copy(alpha = 0.2f),
                                 RoundedCornerShape(50)
                             )
                             .bouncyClickable { activeFilter = cat }
@@ -536,7 +547,7 @@ fun PrintStoreScreen(vm: StudioViewModel) {
                     ) {
                         Text(
                             cat,
-                            color = if (selected) ObsidianBlack else SilverMuted,
+                            color = if (selected) p.onAccent else p.muted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -555,21 +566,27 @@ fun PrintStoreScreen(vm: StudioViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("${cart.sumOf { it.qty }} item(s) in order", color = RimLightGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(formatLkr(total), color = IvoryWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("${cart.sumOf { it.qty }} item(s) in order", color = p.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                formatLkr(total),
+                                color = p.ink,
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OneUiOutlinePillButton(text = "Clear", accent = SilverMuted, onClick = { vm.clearCart() })
+                            OneUiOutlinePillButton(text = "Clear", accent = p.muted, onClick = { vm.clearCart() })
                             Box(
                                 modifier = Modifier
                                     .height(46.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(GoldButtonBrush)
+                                    .background(p.accentBrush)
                                     .bouncyClickable { showCheckoutSheet = true }
                                     .padding(horizontal = 18.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Checkout →", color = ObsidianBlack, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Checkout →", color = p.onAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -595,17 +612,23 @@ fun PrintStoreScreen(vm: StudioViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OneUiStatusPill(prod.category)
-                    Text(formatLkr(prod.priceLkr), color = RimLightGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        formatLkr(prod.priceLkr),
+                        color = p.accent,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(prod.title, color = IvoryWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(prod.size, color = SilverMuted, fontSize = 12.sp)
+                Text(prod.title, style = MaterialTheme.typography.titleLarge)
+                Text(prod.size, color = p.muted, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(prod.description, color = SilverMuted, fontSize = 13.sp)
+                Text(prod.description, color = p.muted, fontSize = 13.sp)
                 Spacer(Modifier.height(14.dp))
                 OneUiOutlinePillButton(
                     text = "Add to Print Order",
-                    icon = Icons.Rounded.ShoppingBag,
+                    icon = Icons.Outlined.ShoppingBag,
                     onClick = { vm.addToCart(prod) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -613,11 +636,10 @@ fun PrintStoreScreen(vm: StudioViewModel) {
         }
     }
 
-    // One UI ModalBottomSheet Checkout Drawer
     if (showCheckoutSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCheckoutSheet = false },
-            containerColor = CharcoalSurface,
+            containerColor = p.surface,
             shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         ) {
             val total = cart.sumOf { it.priceLkr * it.qty }
@@ -628,23 +650,24 @@ fun PrintStoreScreen(vm: StudioViewModel) {
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                StudioEyebrow("Checkout")
                 Text("Complete Print Order", style = MaterialTheme.typography.headlineMedium)
-                Text("Total: ${formatLkr(total)} • ${StudioConfig.BANK_NAME} (${StudioConfig.ACCOUNT_NO})", color = RimLightGold, fontSize = 13.sp)
+                Text("Total: ${formatLkr(total)} • ${StudioConfig.BANK_NAME} (${StudioConfig.ACCOUNT_NO})", color = p.accent, fontSize = 13.sp)
                 OneUiTextField(name, { name = it }, "Full Name *")
                 OneUiTextField(phone, { phone = it }, "WhatsApp / Phone *")
                 OneUiTextField(address, { address = it }, "Delivery Address (Sri Lanka) *", singleLine = false)
                 OneUiTextField(paymentRef, { paymentRef = it }, "Bank Transfer Reference")
                 OneUiOutlinePillButton(
                     text = if (slipUri != null) "Bank Slip Attached ✓" else "Attach Bank Slip (Optional)",
-                    icon = Icons.Rounded.UploadFile,
-                    accent = if (slipUri != null) EmeraldSuccess else RimLightGold,
+                    icon = Icons.Outlined.UploadFile,
+                    accent = if (slipUri != null) EmeraldSuccess else p.accent,
                     onClick = { slipPicker.launch("image/*") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(4.dp))
                 OneUiGoldButton(
                     text = "Place Order • ${formatLkr(total)}",
-                    icon = Icons.Rounded.CheckCircle,
+                    icon = Icons.Outlined.CheckCircle,
                     onClick = {
                         vm.submitPrintOrder(name, email, phone, address, paymentRef, slipUri)
                         showCheckoutSheet = false
@@ -658,6 +681,7 @@ fun PrintStoreScreen(vm: StudioViewModel) {
 
 @Composable
 fun PrivateGalleryScreen(vm: StudioViewModel) {
+    val p = LocalStudioPalette.current
     val galleries by vm.galleries.collectAsState()
     val user by vm.user.collectAsState()
     val haptic = LocalHapticFeedback.current
@@ -674,11 +698,13 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 118.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("Client Private Gallery", style = MaterialTheme.typography.headlineMedium)
+            StudioEyebrow("Client Proofing")
+            Spacer(Modifier.height(3.dp))
+            Text("Private Photo Gallery", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text("Heart your favorite shoot photos for album design — synced live.", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
@@ -709,14 +735,14 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OneUiStatusPill(if (gallery.downloadUnlocked) "Downloads Unlocked" else "Proofing Mode")
-                        Text("PIN: ${gallery.accessCode}", color = RimLightGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("PIN: ${gallery.accessCode}", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text(gallery.title, color = IvoryWhite, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    Text(gallery.title, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Album Selection: ${gallery.selectedPhotoIds.size} of ${gallery.photos.size} photos",
-                        color = RimLightGold,
+                        color = p.accent,
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(8.dp))
@@ -725,14 +751,14 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(p.muted.copy(alpha = 0.18f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(animRatio)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(50))
-                                .background(GoldButtonBrush)
+                                .background(p.accentBrush)
                         )
                     }
                 }
@@ -749,7 +775,7 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                     label = "heart_bounce"
                 )
 
-                OneUiCard(featured = isSelected, cornerRadius = 26.dp) {
+                OneUiCard(featured = isSelected) {
                     StudioSmartImage(
                         source = photo.url,
                         contentDescription = photo.title,
@@ -766,12 +792,12 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(photo.title, color = IvoryWhite, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(photo.title, color = p.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(if (isSelected) AntiqueGold else CardElevated)
-                                .border(1.dp, if (isSelected) RimLightGold else Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
+                                .background(if (isSelected) p.accent else p.fieldFill)
+                                .border(1.dp, if (isSelected) p.accentLight else p.muted.copy(alpha = 0.25f), RoundedCornerShape(50))
                                 .bouncyClickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     vm.togglePhotoHeart(gallery.id, photo.id)
@@ -781,9 +807,9 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = if (isSelected) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                imageVector = if (isSelected) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                                 contentDescription = "Select",
-                                tint = if (isSelected) ObsidianBlack else RimLightGold,
+                                tint = if (isSelected) p.onAccent else p.accent,
                                 modifier = Modifier
                                     .size(18.dp)
                                     .graphicsLayer {
@@ -793,7 +819,7 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
                             )
                             Text(
                                 if (isSelected) "Selected" else "Select",
-                                color = if (isSelected) ObsidianBlack else IvoryWhite,
+                                color = if (isSelected) p.onAccent else p.ink,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -816,6 +842,7 @@ fun PrivateGalleryScreen(vm: StudioViewModel) {
 
 @Composable
 fun MyOrdersScreen(vm: StudioViewModel) {
+    val p = LocalStudioPalette.current
     val bookings by vm.bookings.collectAsState()
     val printOrders by vm.printOrders.collectAsState()
     val context = LocalContext.current
@@ -823,13 +850,15 @@ fun MyOrdersScreen(vm: StudioViewModel) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 118.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
+            StudioEyebrow("Live Tracker")
+            Spacer(Modifier.height(3.dp))
             Text("My Bookings & Orders", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
-            Text("Live real-time tracking from A&P Studio.", style = MaterialTheme.typography.bodyMedium)
+            Text("Real-time status updates from A&P Studio.", style = MaterialTheme.typography.bodyMedium)
         }
 
         if (bookings.isEmpty()) {
@@ -848,12 +877,12 @@ fun MyOrdersScreen(vm: StudioViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(b.id, color = SilverMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(b.id, color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     OneUiStatusPill(b.status)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(b.packageTitle, color = IvoryWhite, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text("${b.eventDate} • ${b.eventVenue}", color = RimLightGold, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(b.packageTitle, style = MaterialTheme.typography.titleLarge)
+                Text("${b.eventDate} • ${b.eventVenue}", color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
                 OrderProgressStepper(b.status)
                 Spacer(Modifier.height(12.dp))
@@ -863,7 +892,13 @@ fun MyOrdersScreen(vm: StudioViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(formatLkr(b.totalAmountLkr), color = IvoryWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            formatLkr(b.totalAmountLkr),
+                            color = p.ink,
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Spacer(Modifier.height(4.dp))
                         OneUiStatusPill(b.paymentStatus)
                     }
@@ -871,13 +906,13 @@ fun MyOrdersScreen(vm: StudioViewModel) {
                         if (b.slipImageUrl.isNotBlank()) {
                             OneUiOutlinePillButton(
                                 text = "Slip",
-                                icon = Icons.Rounded.Receipt,
+                                icon = Icons.Outlined.Receipt,
                                 onClick = { inspectSlipUrl = "Bank Slip • ${b.id}" to b.slipImageUrl }
                             )
                         }
                         OneUiOutlinePillButton(
                             text = "WhatsApp",
-                            icon = Icons.Rounded.Chat,
+                            icon = Icons.Outlined.ChatBubbleOutline,
                             accent = EmeraldSuccess,
                             onClick = {
                                 val msg = Uri.encode("Hi A&P Fine Art Photography! Checking booking ${b.id} (${b.eventDate}).")
@@ -897,17 +932,23 @@ fun MyOrdersScreen(vm: StudioViewModel) {
             items(printOrders) { o ->
                 OneUiCard {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(o.id, color = SilverMuted, fontSize = 12.sp)
+                        Text(o.id, color = p.muted, fontSize = 12.sp)
                         OneUiStatusPill(o.status)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(formatLkr(o.totalAmountLkr), color = RimLightGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        formatLkr(o.totalAmountLkr),
+                        color = p.accent,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(Modifier.height(6.dp))
                     o.items.forEach { it ->
-                        Text("• ${it.title} × ${it.qty}", color = IvoryWhite, fontSize = 13.sp)
+                        Text("• ${it.title} × ${it.qty}", color = p.ink, fontSize = 13.sp)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("📍 ${o.deliveryAddress}", color = SilverMuted, fontSize = 12.sp)
+                    Text("📍 ${o.deliveryAddress}", color = p.muted, fontSize = 12.sp)
                 }
             }
         }
