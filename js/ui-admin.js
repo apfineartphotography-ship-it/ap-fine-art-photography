@@ -285,7 +285,7 @@ function renderAdminCalendarTab(state, ui) {
                   .sort((a, b) => a.date.localeCompare(b.date))
                   .map(
                     (d) => `
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0d0d11;border:1px solid var(--border-subtle);border-radius:10px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--field-bg);border:1px solid var(--border-subtle);border-radius:14px">
                     <div>
                       <strong class="gold-text">${escapeHtml(d.date)}</strong>
                       <div class="small muted">${escapeHtml(d.reason || "Blocked")}</div>
@@ -363,7 +363,7 @@ function renderAdminCatalogTab(state, ui) {
           ${state.packages
             .map(
               (p) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#0d0d11;border:1px solid ${editPkg?.id === p.id ? "var(--gold)" : "var(--border-subtle)"};border-radius:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:var(--field-bg);border:1px solid ${editPkg?.id === p.id ? "var(--gold)" : "var(--border-subtle)"};border-radius:14px">
               <div>
                 <div style="font-weight:600">${escapeHtml(p.title)}</div>
                 <div class="small muted">${escapeHtml(p.category)} • ${escapeHtml(p.duration)} • <span class="gold-text">${formatLkr(p.priceLkr)}</span></div>
@@ -428,7 +428,7 @@ function renderAdminCatalogTab(state, ui) {
           ${state.products
             .map(
               (pr) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#0d0d11;border:1px solid ${editProd?.id === pr.id ? "var(--gold)" : "var(--border-subtle)"};border-radius:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:var(--field-bg);border:1px solid ${editProd?.id === pr.id ? "var(--gold)" : "var(--border-subtle)"};border-radius:14px">
               <div>
                 <div style="font-weight:600">${escapeHtml(pr.title)}</div>
                 <div class="small muted">${escapeHtml(pr.category)} • <span class="gold-text">${formatLkr(pr.priceLkr)}</span></div>
@@ -525,7 +525,7 @@ function renderAdminSettingsTab(state) {
           ${state.portfolio
             .map(
               (item) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;background:#0d0d11;border:1px solid var(--border-subtle);border-radius:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;background:var(--field-bg);border:1px solid var(--border-subtle);border-radius:14px">
               <div style="display:flex;align-items:center;gap:12px">
                 <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.title)}" style="width:48px;height:36px;object-fit:cover;border-radius:6px" />
                 <div>

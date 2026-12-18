@@ -34,13 +34,60 @@ let currentSnapshot = {
 };
 
 const appRoot = document.getElementById("app-root");
-const syncBanner = document.getElementById("sync-banner");
+const syncPill = document.getElementById("sync-pill");
 const authSlot = document.getElementById("auth-slot");
 const navAdminBtn = document.getElementById("nav-admin-btn");
-const navLinksEl = document.getElementById("nav-links");
+const floatingDock = document.getElementById("floating-dock");
+const dockIndicator = document.getElementById("dock-indicator");
 const modalRoot = document.getElementById("modal-root");
 const toastContainer = document.getElementById("toast-container");
 document.getElementById("footer-year").textContent = String(now.getFullYear());
+
+const APPEARANCE_KEY = "ap_web_appearance_v1";
+const THEME_LIST = [
+  { id: "obsidian", label: "Obsidian Gold", bg: "#070709", ink: "#f8f7f3", dot1: "#d4af37", dot2: "#181410" },
+  { id: "forest", label: "Forest Cream", bg: "#f7f1de", ink: "#1b2a1e", dot1: "#1f4a2a", dot2: "#b8923a" },
+  { id: "midnight", label: "Midnight Jade", bg: "#0e1613", ink: "#f1f8f4", dot1: "#6bbf94", dot2: "#162c22" },
+  { id: "rose", label: "Velvet Rose", bg: "#110b0e", ink: "#fdf4f7", dot1: "#d88ca0", dot2: "#361825" },
+  { id: "ivory", label: "Ivory Gallery", bg: "#f5f4f0", ink: "#141418", dot1: "#b8923a", dot2: "#141418" }
+];
+
+let appearance = {
+  theme: "obsidian",
+  glass: "frosted",
+  corners: "oneui",
+  orbs: "on"
+};
+
+try {
+  const savedApp = localStorage.getItem(APPEARANCE_KEY);
+  if (savedApp) appearance = { ...appearance, ...JSON.parse(savedApp) };
+} catch {}
+
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.theme = appearance.theme;
+  root.dataset.glass = appearance.glass;
+  root.dataset.corners = appearance.corners;
+  root.dataset.orbs = appearance.orbs;
+  try {
+    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+  } catch {}
+}
+applyAppearance();
+
+function updateDockIndicator() {
+  if (!floatingDock || !dockIndicator) return;
+  const activeBtn = floatingDock.querySelector(".dock-btn.active:not(.hidden)");
+  if (!activeBtn) return;
+  const left = activeBtn.offsetLeft - 7;
+  const width = activeBtn.offsetWidth;
+  dockIndicator.style.width = `${width}px`;
+  dockIndicator.style.transform = `translateX(${left}px)`;
+  dockIndicator.classList.add("ready");
+}
+
+window.addEventListener("resize", () => requestAnimationFrame(updateDockIndicator));
 
 export function showToast(message) {
   const el = document.createElement("div");
@@ -55,19 +102,15 @@ export function showToast(message) {
 
 function renderChrome() {
   const { user, mode } = currentSnapshot;
+  const themeObj = THEME_LIST.find((t) => t.id === appearance.theme) || THEME_LIST[0];
 
-  // Sync status banner
-  if (mode === "firebase") {
-    syncBanner.innerHTML = `
-      <span class="sync-dot live"></span>
-      <span><strong>Firebase Live Real-Time Sync Active</strong> — Instant sync with A&amp;P Kotlin Android App</span>
-    `;
-  } else {
-    syncBanner.innerHTML = `
-      <span class="sync-dot"></span>
-      <span><strong>Interactive Preview Mode</strong> — Test Client &amp; Admin features now! Paste Firebase keys in <code>website/js/firebase-config.js</code> to go live.</span>
-      <button class="btn btn-ghost btn-sm" style="padding:3px 10px;font-size:0.65rem" data-open-auth>Switch Client / Admin</button>
-    `;
+  // Sync status pill inside curved header
+  if (syncPill) {
+    if (mode === "firebase") {
+      syncPill.innerHTML = `<span class="sync-dot live"></span><span>Live Sync • ${escapeHtml(themeObj.label)}</span>`;
+    } else {
+      syncPill.innerHTML = `<span class="sync-dot"></span><span>Preview Mode • ${escapeHtml(themeObj.label)}</span>`;
+    }
   }
 
   // Auth slot
@@ -83,9 +126,9 @@ function renderChrome() {
         <div class="user-avatar">
           ${user.photoURL ? `<img src="${escapeHtml(user.photoURL)}" alt="avatar" />` : initials}
         </div>
-        <div class="small" style="line-height:1.2">
+        <div class="small hide-xs" style="line-height:1.2">
           <div style="font-weight:600">${escapeHtml(user.displayName)}</div>
-          <div style="font-size:0.68rem;color:var(--gold)">${user.isAdmin ? "Studio Admin" : "Client"}</div>
+          <div style="font-size:0.68rem;color:#f2d67b">${user.isAdmin ? "Studio Admin" : "Client"}</div>
         </div>
         <button class="btn btn-ghost btn-sm" style="padding:5px 10px" data-sign-out>Logout</button>
       </div>
@@ -96,17 +139,22 @@ function renderChrome() {
     `;
   }
 
-  // Show Admin nav pill for admins OR in Demo mode so user can easily discover & test Admin
-  if (user?.isAdmin || mode === "demo") {
-    navAdminBtn.classList.remove("hidden");
-  } else {
-    navAdminBtn.classList.add("hidden");
+  // Show Admin dock button for admins OR in Demo mode
+  if (navAdminBtn) {
+    if (user?.isAdmin || mode === "demo") {
+      navAdminBtn.classList.remove("hidden");
+    } else {
+      navAdminBtn.classList.add("hidden");
+    }
   }
 
-  document.querySelectorAll(".nav-link[data-nav]").forEach((btn) => {
+  document.querySelectorAll(".dock-btn[data-nav]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.nav === ui.route);
   });
+  requestAnimationFrame(updateDockIndicator);
 }
+
+let lastRenderedRoute = null;
 
 function renderApp() {
   renderChrome();
@@ -116,27 +164,100 @@ function renderApp() {
     ui.selectedPackageId = state.packages[0].id;
   }
 
+  let html = "";
   switch (ui.route) {
     case "booking":
-      appRoot.innerHTML = renderBookingView(state, user, ui);
+      html = renderBookingView(state, user, ui);
       break;
     case "prints":
-      appRoot.innerHTML = renderPrintsView(state, ui);
+      html = renderPrintsView(state, ui);
       break;
     case "gallery":
-      appRoot.innerHTML = renderGalleryView(state, user, ui);
+      html = renderGalleryView(state, user, ui);
       break;
     case "orders":
-      appRoot.innerHTML = renderOrdersView(state, user);
+      html = renderOrdersView(state, user);
       break;
     case "admin":
-      appRoot.innerHTML = renderAdminView(state, user, ui, mode);
+      html = renderAdminView(state, user, ui, mode);
       break;
     case "home":
     default:
-      appRoot.innerHTML = renderHomeView(state, ui);
+      html = renderHomeView(state, ui);
       break;
   }
+
+  appRoot.innerHTML = html;
+  if (lastRenderedRoute !== ui.route) {
+    appRoot.classList.remove("view-enter");
+    void appRoot.offsetWidth;
+    appRoot.classList.add("view-enter");
+    lastRenderedRoute = ui.route;
+  }
+  requestAnimationFrame(updateDockIndicator);
+}
+
+function openCustomizerModal() {
+  openModal(`
+    <div class="modal-header">
+      <div>
+        <div class="eyebrow">Studio Appearance</div>
+        <h3 style="font-family:var(--font-serif);font-size:1.95rem;margin-top:4px">Customize Website Look</h3>
+      </div>
+      <button class="modal-close" data-close-modal>✕</button>
+    </div>
+
+    <div style="display:grid;gap:18px">
+      <div>
+        <div class="form-label">Color Theme (5 Luxury Presets)</div>
+        <div class="theme-swatch-grid">
+          ${THEME_LIST.map(
+            (t) => `
+            <button
+              type="button"
+              class="theme-swatch ${appearance.theme === t.id ? "active" : ""}"
+              style="background:${t.bg};color:${t.ink}"
+              data-set-theme="${t.id}"
+            >
+              <div class="swatch-dots">
+                <span style="background:${t.dot1}"></span>
+                <span style="background:${t.dot2}"></span>
+              </div>
+              <span style="font-size:0.76rem;font-weight:700">${escapeHtml(t.label)}</span>
+            </button>
+          `
+          ).join("")}
+        </div>
+      </div>
+
+      <div>
+        <div class="form-label" style="margin-bottom:8px">Surface Style</div>
+        <div style="display:flex;gap:10px">
+          <button type="button" class="filter-pill ${appearance.glass === "frosted" ? "active" : ""}" style="flex:1" data-set-glass="frosted">Frosted Glass</button>
+          <button type="button" class="filter-pill ${appearance.glass === "solid" ? "active" : ""}" style="flex:1" data-set-glass="solid">Solid Matte</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-label" style="margin-bottom:8px">One UI Corner Roundness</div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="filter-pill ${appearance.corners === "soft" ? "active" : ""}" style="flex:1" data-set-corners="soft">Soft (18px)</button>
+          <button type="button" class="filter-pill ${appearance.corners === "oneui" ? "active" : ""}" style="flex:1" data-set-corners="oneui">One UI (26px)</button>
+          <button type="button" class="filter-pill ${appearance.corners === "ultra" ? "active" : ""}" style="flex:1" data-set-corners="ultra">Ultra (34px)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-label" style="margin-bottom:8px">Ambient Floating Glow Orbs</div>
+        <div style="display:flex;gap:10px">
+          <button type="button" class="filter-pill ${appearance.orbs === "on" ? "active" : ""}" style="flex:1" data-set-orbs="on">Orbs On</button>
+          <button type="button" class="filter-pill ${appearance.orbs === "off" ? "active" : ""}" style="flex:1" data-set-orbs="off">Orbs Off</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-gold" data-close-modal>Done</button>
+    </div>
+  `);
 }
 
 function openModal(html) {
@@ -295,19 +416,48 @@ function openLightbox(imgUrl, title) {
 // -------------------- GLOBAL EVENT DELEGATION --------------------
 document.addEventListener("click", async (e) => {
   const target = e.target.closest(
-    "[data-nav],[data-open-auth],[data-sign-out],[data-demo-login],[data-close-modal],[data-modal-backdrop],[data-portfolio-filter],[data-choose-package],[data-cal-shift],[data-select-date],[data-print-filter],[data-add-cart],[data-clear-cart],[data-open-print-checkout],[data-try-demo-pin],[data-select-gallery],[data-toggle-photo],[data-lightbox-img],[data-upload-slip-booking],[data-admin-tab],[data-admin-verify-booking],[data-admin-mark-paid],[data-admin-verify-print],[data-admin-toggle-date],[data-admin-edit-pkg],[data-admin-cancel-edit-pkg],[data-admin-delete-pkg],[data-admin-edit-prod],[data-admin-cancel-edit-prod],[data-admin-delete-prod],[data-admin-delete-portfolio],[data-admin-toggle-download],[data-seed-firebase],[data-reset-demo],#mobile-menu-btn"
+    "[data-nav],[data-open-auth],[data-open-customizer],[data-set-theme],[data-set-glass],[data-set-corners],[data-set-orbs],[data-sign-out],[data-demo-login],[data-close-modal],[data-modal-backdrop],[data-portfolio-filter],[data-choose-package],[data-cal-shift],[data-select-date],[data-print-filter],[data-add-cart],[data-clear-cart],[data-open-print-checkout],[data-try-demo-pin],[data-select-gallery],[data-toggle-photo],[data-lightbox-img],[data-upload-slip-booking],[data-admin-tab],[data-admin-verify-booking],[data-admin-mark-paid],[data-admin-verify-print],[data-admin-toggle-date],[data-admin-edit-pkg],[data-admin-cancel-edit-pkg],[data-admin-delete-pkg],[data-admin-edit-prod],[data-admin-cancel-edit-prod],[data-admin-delete-prod],[data-admin-delete-portfolio],[data-admin-toggle-download],[data-seed-firebase],[data-reset-demo]"
   );
   if (!target) return;
 
-  if (target.id === "mobile-menu-btn") {
-    navLinksEl.classList.toggle("open");
+  if (target.hasAttribute("data-open-customizer")) {
+    openCustomizerModal();
+    return;
+  }
+
+  if (target.hasAttribute("data-set-theme")) {
+    appearance.theme = target.dataset.setTheme;
+    applyAppearance();
+    renderChrome();
+    openCustomizerModal();
+    showToast(`Theme switched to ${THEME_LIST.find((t) => t.id === appearance.theme)?.label || appearance.theme}!`);
+    return;
+  }
+
+  if (target.hasAttribute("data-set-glass")) {
+    appearance.glass = target.dataset.setGlass;
+    applyAppearance();
+    openCustomizerModal();
+    return;
+  }
+
+  if (target.hasAttribute("data-set-corners")) {
+    appearance.corners = target.dataset.setCorners;
+    applyAppearance();
+    openCustomizerModal();
+    return;
+  }
+
+  if (target.hasAttribute("data-set-orbs")) {
+    appearance.orbs = target.dataset.setOrbs;
+    applyAppearance();
+    openCustomizerModal();
     return;
   }
 
   if (target.hasAttribute("data-nav")) {
     e.preventDefault();
     ui.route = target.dataset.nav;
-    navLinksEl.classList.remove("open");
     window.scrollTo({ top: 0, behavior: "smooth" });
     renderApp();
     return;
