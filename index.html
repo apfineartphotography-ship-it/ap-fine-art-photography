@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="obsidian" data-glass="frosted" data-corners="oneui" data-orbs="on">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,15 +15,20 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/style.css?v=3" />
   </head>
   <body>
-    <!-- Live Firebase / Demo Sync Indicator -->
-    <div id="sync-banner" class="sync-banner"></div>
+    <!-- Ambient Floating Studio Glow Orbs -->
+    <div class="ambient-layer" aria-hidden="true">
+      <span class="ambient-orb orb-1"></span>
+      <span class="ambient-orb orb-2"></span>
+      <span class="ambient-orb orb-3"></span>
+    </div>
 
-    <!-- Navigation -->
-    <header class="navbar">
-      <div class="container nav-inner">
+    <!-- Curved Ambient-Lit Luxury Top Header (HAZEE × One UI 9.5) -->
+    <header class="curved-header">
+      <div class="header-light-sweep" aria-hidden="true"></div>
+      <div class="container header-inner">
         <div class="brand-lockup" data-nav="home" role="button" tabindex="0">
           <div class="brand-badge">
             <img src="./assets/logo.jpg?v=2" alt="A&amp;P Fine Art Photography Logo" />
@@ -31,33 +36,34 @@
           <div>
             <span class="brand-text-main">A&amp;P Fine Art</span>
             <span class="brand-text-sub">Framing Timeless Stories</span>
+            <div id="sync-pill" class="header-sync-pill"></div>
           </div>
         </div>
 
-        <nav>
-          <ul id="nav-links" class="nav-links">
-            <li><button class="nav-link" data-nav="home">Showcase</button></li>
-            <li><button class="nav-link" data-nav="booking">Packages &amp; Book</button></li>
-            <li><button class="nav-link" data-nav="prints">Prints &amp; Albums</button></li>
-            <li><button class="nav-link" data-nav="gallery">Client Gallery</button></li>
-            <li><button class="nav-link" data-nav="orders">My Orders</button></li>
-            <li>
-              <button id="nav-admin-btn" class="nav-link admin-pill hidden" data-nav="admin">
-                ✦ Admin Studio
-              </button>
-            </li>
-          </ul>
-        </nav>
-
         <div class="nav-actions">
+          <button
+            type="button"
+            class="icon-pill-btn"
+            data-open-customizer
+            title="Customize Theme & Glass Style"
+            aria-label="Customize Theme"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="13.5" cy="6.5" r="1.2" />
+              <circle cx="17.5" cy="10.5" r="1.2" />
+              <circle cx="8.5" cy="7.5" r="1.2" />
+              <circle cx="6.5" cy="12.5" r="1.2" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z" />
+            </svg>
+            <span class="hide-xs">Theme</span>
+          </button>
           <div id="auth-slot"></div>
-          <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Menu">☰</button>
         </div>
       </div>
     </header>
 
     <!-- Main Dynamic View Root -->
-    <main id="app-root"></main>
+    <main id="app-root" class="view-stage"></main>
 
     <!-- Footer -->
     <footer class="footer">
@@ -76,7 +82,7 @@
             <p class="muted small" style="max-width: 380px">
               Weddings • Portraits • Events • Commercial Photography in Sri Lanka.
               Real-time booking, bank slip verification, fine-art album store, and
-              private client galleries synced seamlessly across Web &amp; Android.
+              private client galleries synced seamlessly across Web &amp; Native Android.
             </p>
           </div>
           <div>
@@ -114,15 +120,78 @@
         </div>
         <div class="footer-bottom">
           <span>© <span id="footer-year"></span> A&amp;P Fine Art Photography. All rights reserved.</span>
-          <span>Web &amp; Native Kotlin Android App • Powered by Firebase Real-Time Sync</span>
+          <span>Glass Studio × One UI 9.5 • Synced with Native Kotlin Android App</span>
         </div>
       </div>
     </footer>
 
-    <!-- Modal Root & Toast Container -->
+    <!-- Floating Physically-Sliding Single Pill Glass Bottom Dock (HAZEE × One UI 9.5) -->
+    <nav id="floating-dock" class="floating-dock" aria-label="Primary Navigation">
+      <i id="dock-indicator" class="dock-indicator" aria-hidden="true"></i>
+
+      <button type="button" class="dock-btn" data-nav="home">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="dock-btn" data-nav="booking">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span>Book</span>
+      </button>
+
+      <button type="button" class="dock-btn" data-nav="prints">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2.5" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="m21 15-5-5L5 21" />
+        </svg>
+        <span>Prints</span>
+      </button>
+
+      <button type="button" class="dock-btn" data-nav="gallery">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        </svg>
+        <span>Gallery</span>
+      </button>
+
+      <button type="button" class="dock-btn" data-nav="orders">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 3-2 3 2 3-2V8z" />
+          <path d="M8 9h8" />
+          <path d="M8 13h5" />
+        </svg>
+        <span>Orders</span>
+      </button>
+
+      <button id="nav-admin-btn" type="button" class="dock-btn hidden" data-nav="admin">
+        <svg class="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14" />
+          <line x1="4" y1="10" x2="4" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12" y2="3" />
+          <line x1="20" y1="21" x2="20" y2="16" />
+          <line x1="20" y1="12" x2="20" y2="3" />
+          <line x1="1" y1="14" x2="7" y2="14" />
+          <line x1="9" y1="8" x2="15" y2="8" />
+          <line x1="17" y1="16" x2="23" y2="16" />
+        </svg>
+        <span>Admin</span>
+      </button>
+    </nav>
+
+    <!-- Modal Root & High-Contrast Floating Pill Toast Container -->
     <div id="modal-root"></div>
     <div id="toast-container" class="toast-container"></div>
 
-    <script type="module" src="./js/main.js"></script>
+    <script type="module" src="./js/main.js?v=3"></script>
   </body>
 </html>
